@@ -190,10 +190,11 @@ mod tests {
       }
     }
 
-    fn focus(&mut self, container: &Container) {
+    fn focus(container: &Container) {
       set_focused_descendant(container, None);
     }
 
+    #[allow(clippy::fn_params_excessive_bools)]
     fn cycle(
       &mut self,
       omit_floating: bool,
@@ -224,7 +225,7 @@ mod tests {
   #[test]
   fn cycles_through_window_states_in_order() {
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.tiling.clone());
+    Fixture::focus(&fixture.tiling.clone());
 
     let expected = [
       fixture.floating.id(),
@@ -242,7 +243,7 @@ mod tests {
   #[test]
   fn skips_states_without_matching_windows() {
     let mut fixture = Fixture::new(false, false, true);
-    fixture.focus(&fixture.tiling.clone());
+    Fixture::focus(&fixture.tiling.clone());
 
     fixture.cycle(false, false, false, false);
     assert_eq!(fixture.focused(), fixture.minimized.id());
@@ -254,22 +255,22 @@ mod tests {
   #[test]
   fn respects_each_omit_flag() {
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.tiling.clone());
+    Fixture::focus(&fixture.tiling.clone());
     fixture.cycle(true, false, false, false);
     assert_eq!(fixture.focused(), fixture.fullscreen.id());
 
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.floating.clone());
+    Fixture::focus(&fixture.floating.clone());
     fixture.cycle(false, true, false, false);
     assert_eq!(fixture.focused(), fixture.minimized.id());
 
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.fullscreen.clone());
+    Fixture::focus(&fixture.fullscreen.clone());
     fixture.cycle(false, false, true, false);
     assert_eq!(fixture.focused(), fixture.tiling.id());
 
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.minimized.clone());
+    Fixture::focus(&fixture.minimized.clone());
     fixture.cycle(false, false, false, true);
     assert_eq!(fixture.focused(), fixture.floating.id());
   }
@@ -277,7 +278,7 @@ mod tests {
   #[test]
   fn all_other_states_omitted_keeps_current_focus() {
     let mut fixture = Fixture::new(true, true, true);
-    fixture.focus(&fixture.tiling.clone());
+    Fixture::focus(&fixture.tiling.clone());
 
     fixture.cycle(true, true, true, false);
     assert_eq!(fixture.focused(), fixture.tiling.id());
