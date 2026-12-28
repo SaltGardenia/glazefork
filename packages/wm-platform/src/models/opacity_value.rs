@@ -79,3 +79,55 @@ impl<'de> Deserialize<'de> for OpacityValue {
     }
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn parses_decimals_and_percentages() {
+    assert_eq!(
+      OpacityValue::from_str("0.75").unwrap(),
+      OpacityValue(0.75)
+    );
+    assert_eq!(OpacityValue::from_str("75%").unwrap(), OpacityValue(0.75));
+    assert_eq!(
+      OpacityValue::from_str("  50%  ").unwrap(),
+      OpacityValue(0.5)
+    );
+  }
+
+  #[test]
+  fn rejects_non_numeric_input() {
+    for input in ["", "abc"] {
+      assert!(
+        matches!(
+          OpacityValue::from_str(input),
+          Err(crate::ParseError::Opacity(_))
+        ),
+        "{input}"
+      );
+    }
+  }
+
+  #[test]
+  fn deserializes_from_number_and_string() {
+    assert_eq!(
+      serde_json::from_str::<OpacityValue>("0.4").unwrap(),
+      OpacityValue(0.4)
+    );
+    assert_eq!(
+      serde_json::from_str::<OpacityValue>("\"40%\"").unwrap(),
+      OpacityValue(0.4)
+    );
+  }
+
+  #[test]
+  fn converts_between_alpha_and_fraction() {
+    assert_eq!(OpacityValue(1.0).to_alpha(), 255);
+    assert_eq!(OpacityValue(0.0).to_alpha(), 0);
+    assert_eq!(OpacityValue(0.5).to_alpha(), 128);
+    assert_eq!(OpacityValue::from_alpha(255), OpacityValue(1.0));
+    assert_eq!(OpacityValue::from_alpha(0), OpacityValue(0.0));
+  }
+}

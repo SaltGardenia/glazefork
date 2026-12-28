@@ -79,3 +79,62 @@ impl RectDelta {
     )
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::models::LengthUnit;
+
+  fn pixel(amount: f32) -> LengthValue {
+    LengthValue {
+      amount,
+      unit: LengthUnit::Pixel,
+    }
+  }
+
+  fn percentage(amount: f32) -> LengthValue {
+    LengthValue {
+      amount,
+      unit: LengthUnit::Percentage,
+    }
+  }
+
+  #[test]
+  fn zero_is_not_significant() {
+    let delta = RectDelta::zero();
+    assert_eq!(delta.left, pixel(0.0));
+    assert_eq!(delta.top, pixel(0.0));
+    assert_eq!(delta.right, pixel(0.0));
+    assert_eq!(delta.bottom, pixel(0.0));
+    assert!(!delta.is_significant());
+  }
+
+  #[test]
+  fn inverse_negates_every_side_and_keeps_units() {
+    let delta =
+      RectDelta::new(pixel(2.0), percentage(0.1), pixel(-3.0), pixel(0.5));
+    let inverse = delta.inverse();
+
+    assert_eq!(inverse.left, pixel(-2.0));
+    assert_eq!(inverse.top, percentage(-0.1));
+    assert_eq!(inverse.right, pixel(3.0));
+    assert_eq!(inverse.bottom, pixel(-0.5));
+    assert_eq!(inverse.inverse().left, delta.left);
+    assert_eq!(inverse.inverse().top, delta.top);
+  }
+
+  #[test]
+  fn significance_boundary_is_one() {
+    let exactly_one =
+      RectDelta::new(pixel(1.0), pixel(1.0), pixel(1.0), pixel(1.0));
+    assert!(!exactly_one.is_significant());
+
+    let above_one =
+      RectDelta::new(pixel(0.0), pixel(0.0), pixel(0.0), pixel(1.01));
+    assert!(above_one.is_significant());
+
+    let negative =
+      RectDelta::new(pixel(-2.0), pixel(0.0), pixel(0.0), pixel(0.0));
+    assert!(!negative.is_significant());
+  }
+}

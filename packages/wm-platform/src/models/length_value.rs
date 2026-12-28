@@ -116,3 +116,83 @@ impl<'de> Deserialize<'de> for LengthValue {
     }
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn pixel(amount: f32) -> LengthValue {
+    LengthValue {
+      amount,
+      unit: LengthUnit::Pixel,
+    }
+  }
+
+  fn percentage(amount: f32) -> LengthValue {
+    LengthValue {
+      amount,
+      unit: LengthUnit::Percentage,
+    }
+  }
+
+  #[test]
+  fn parses_pixels_percentages_and_bare_numbers() {
+    assert_eq!(LengthValue::from_str("100px").unwrap(), pixel(100.0));
+    assert_eq!(LengthValue::from_str("-12px").unwrap(), pixel(-12.0));
+    assert_eq!(LengthValue::from_str("50%").unwrap(), percentage(0.5));
+    assert_eq!(LengthValue::from_str("-25%").unwrap(), percentage(-0.25));
+    assert_eq!(LengthValue::from_str("20").unwrap(), pixel(20.0));
+  }
+
+  #[test]
+  fn rejects_input_without_a_number() {
+    for input in ["", "px", "abc"] {
+      assert!(
+        matches!(
+          LengthValue::from_str(input),
+          Err(crate::ParseError::Length(_))
+        ),
+        "{input}"
+      );
+    }
+  }
+
+  #[test]
+  fn deserializes_from_string_and_struct() {
+    assert_eq!(
+      serde_json::from_str::<LengthValue>("\"10px\"").unwrap(),
+      pixel(10.0)
+    );
+    assert_eq!(
+      serde_json::from_str::<LengthValue>("\"50%\"").unwrap(),
+      percentage(0.5)
+    );
+    assert_eq!(
+      serde_json::from_str::<LengthValue>(
+        r#"{"amount":10.0,"unit":"pixel"}"#
+      )
+      .unwrap(),
+      pixel(10.0)
+    );
+    assert_eq!(
+      serde_json::from_str::<LengthValue>(
+        r#"{"amount":0.5,"unit":"percentage"}"#
+      )
+      .unwrap(),
+      percentage(0.5)
+    );
+  }
+
+  #[test]
+  fn converts_to_px_with_and_without_scale() {
+    assert_eq!(pixel(10.0).to_px(200, None), 10);
+    assert_eq!(pixel(10.0).to_px(200, Some(2.0)), 20);
+    assert_eq!(percentage(0.5).to_px(200, Some(3.0)), 100);
+  }
+
+  #[test]
+  fn converts_to_percentage() {
+    assert_eq!(percentage(0.5).to_percentage(200), 0.5);
+    assert_eq!(pixel(50.0).to_percentage(200), 0.25);
+  }
+}
