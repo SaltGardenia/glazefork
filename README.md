@@ -92,7 +92,7 @@ Download the latest unsigned Windows release from [GlazeFork Releases](https://g
 | Standalone MSI | `standalone-glazefork-v*-x64.msi` | `standalone-glazefork-v*-arm64.msi` | GlazeFork only |
 | Portable ZIP | `glazefork-v*-portable-x64.zip` | `glazefork-v*-portable-arm64.zip` | Keep `glazefork-watcher.exe` beside `glazefork.exe` |
 
-Verify downloads against `SHA256SUMS.txt` or GitHub build provenance attestations (`gh attestation verify <file> --repo zgndia/glazefork`). Because builds are currently unsigned, Windows SmartScreen may show a prompt on first launch.
+Verify downloads against `SHA256SUMS.txt` or GitHub build provenance attestations (`gh attestation verify <file> --repo zgndia/glazefork`). Because builds are currently unsigned, Windows SmartScreen may show a prompt on first launch. See [Windows troubleshooting](docs/TROUBLESHOOTING.md) for verification, elevated/UIAccess windows and crash recovery.
 
 ### Scoop
 
