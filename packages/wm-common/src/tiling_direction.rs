@@ -70,3 +70,58 @@ impl FromStr for TilingDirection {
     }
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use wm_platform::Direction;
+
+  use super::*;
+
+  #[test]
+  fn inverse_swaps_the_direction() {
+    assert_eq!(
+      TilingDirection::Horizontal.inverse(),
+      TilingDirection::Vertical
+    );
+    assert_eq!(
+      TilingDirection::Vertical.inverse(),
+      TilingDirection::Horizontal
+    );
+  }
+
+  #[test]
+  fn from_direction_maps_horizontal_and_vertical_moves() {
+    assert_eq!(
+      TilingDirection::from_direction(&Direction::Left),
+      TilingDirection::Horizontal
+    );
+    assert_eq!(
+      TilingDirection::from_direction(&Direction::Right),
+      TilingDirection::Horizontal
+    );
+    assert_eq!(
+      TilingDirection::from_direction(&Direction::Up),
+      TilingDirection::Vertical
+    );
+    assert_eq!(
+      TilingDirection::from_direction(&Direction::Down),
+      TilingDirection::Vertical
+    );
+  }
+
+  #[test]
+  fn from_str_accepts_known_names_and_rejects_others() {
+    assert_eq!(
+      "horizontal".parse::<TilingDirection>().unwrap(),
+      TilingDirection::Horizontal
+    );
+    assert_eq!(
+      "vertical".parse::<TilingDirection>().unwrap(),
+      TilingDirection::Vertical
+    );
+    assert!("Horizontal".parse::<TilingDirection>().is_err());
+
+    let err = "diagonal".parse::<TilingDirection>().unwrap_err();
+    assert_eq!(err.to_string(), "Not a valid tiling direction: diagonal");
+  }
+}

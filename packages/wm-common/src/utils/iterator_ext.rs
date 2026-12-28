@@ -55,3 +55,33 @@ impl<I: Iterator> UniqueExt for I {
     }
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn unique_by_keeps_the_first_seen_item() {
+    let items = [(1, "a"), (2, "b"), (1, "c"), (3, "d"), (2, "e")];
+    let unique: Vec<_> =
+      items.into_iter().unique_by(|(id, _)| *id).collect();
+    assert_eq!(unique, vec![(1, "a"), (2, "b"), (3, "d")]);
+  }
+
+  #[test]
+  fn unique_by_on_an_empty_iterator_yields_nothing() {
+    let unique: Vec<i32> =
+      std::iter::empty::<i32>().unique_by(|item| *item).collect();
+    assert_eq!(unique, Vec::<i32>::new());
+  }
+
+  #[test]
+  fn unique_by_deduplicates_by_a_derived_key() {
+    let words = ["Alpha", "alpha", "Beta", "ALPHA", "beta"];
+    let unique: Vec<_> = words
+      .into_iter()
+      .unique_by(|word| word.to_lowercase())
+      .collect();
+    assert_eq!(unique, vec!["Alpha", "Beta"]);
+  }
+}
