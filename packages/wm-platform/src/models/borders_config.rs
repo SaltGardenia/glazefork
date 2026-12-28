@@ -543,3 +543,102 @@ pub enum BorderEnableMode {
   #[serde(untagged)]
   Bool(bool),
 }
+
+#[cfg(test)]
+mod tests {
+  use super::{BorderOffset, BorderOffsetConfig};
+
+  const PER_SIDE: BorderOffset = BorderOffset {
+    top: 1,
+    left: 2,
+    right: -3,
+    bottom: 4,
+  };
+
+  #[test]
+  fn default_offset_is_minus_one_logical_pixel() {
+    assert_eq!(
+      BorderOffsetConfig::default(),
+      BorderOffsetConfig::Uniform(-1)
+    );
+    assert_eq!(
+      BorderOffsetConfig::default().to_offset(96),
+      BorderOffset {
+        top: -1,
+        left: -1,
+        right: -1,
+        bottom: -1,
+      }
+    );
+  }
+
+  #[test]
+  fn uniform_offset_scales_with_dpi() {
+    assert_eq!(
+      BorderOffsetConfig::Uniform(2).to_offset(96),
+      BorderOffset {
+        top: 2,
+        left: 2,
+        right: 2,
+        bottom: 2,
+      }
+    );
+    assert_eq!(
+      BorderOffsetConfig::Uniform(2).to_offset(144),
+      BorderOffset {
+        top: 3,
+        left: 3,
+        right: 3,
+        bottom: 3,
+      }
+    );
+    assert_eq!(
+      BorderOffsetConfig::Uniform(2).to_offset(192),
+      BorderOffset {
+        top: 4,
+        left: 4,
+        right: 4,
+        bottom: 4,
+      }
+    );
+  }
+
+  #[test]
+  fn fractional_scaling_rounds_half_away_from_zero() {
+    assert_eq!(BorderOffsetConfig::Uniform(1).to_offset(144).top, 2);
+    assert_eq!(BorderOffsetConfig::Uniform(-1).to_offset(144).top, -2);
+    assert_eq!(BorderOffsetConfig::Uniform(3).to_offset(144).top, 5);
+  }
+
+  #[test]
+  fn per_side_offset_scales_each_side_independently() {
+    let config = BorderOffsetConfig::PerSide(PER_SIDE);
+
+    assert_eq!(config.to_offset(96), PER_SIDE);
+    assert_eq!(
+      config.to_offset(144),
+      BorderOffset {
+        top: 2,
+        left: 3,
+        right: -5,
+        bottom: 6,
+      }
+    );
+    assert_eq!(
+      config.to_offset(192),
+      BorderOffset {
+        top: 2,
+        left: 4,
+        right: -6,
+        bottom: 8,
+      }
+    );
+  }
+
+  #[test]
+  fn zero_offset_stays_zero_at_any_dpi() {
+    let zero = BorderOffsetConfig::Uniform(0);
+    assert_eq!(zero.to_offset(96), BorderOffset::default());
+    assert_eq!(zero.to_offset(192), BorderOffset::default());
+  }
+}

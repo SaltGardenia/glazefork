@@ -440,3 +440,171 @@ pub(crate) fn parse_hex(s: &str) -> Option<D2D1_COLOR_F> {
     _ => None,
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn assert_color_close(actual: D2D1_COLOR_F, expected: [f32; 4]) {
+    let channels = [actual.r, actual.g, actual.b, actual.a];
+    for (index, (channel, expected)) in
+      channels.into_iter().zip(expected).enumerate()
+    {
+      assert!(
+        (channel - expected).abs() < 0.001,
+        "channel {index} is {channel}, expected {expected}"
+      );
+    }
+  }
+
+  fn assert_point_close(actual: [f32; 2], expected: [f32; 2]) {
+    for (index, (actual, expected)) in
+      actual.into_iter().zip(expected).enumerate()
+    {
+      assert!(
+        (actual - expected).abs() < 0.001,
+        "coordinate {index} is {actual}, expected {expected}"
+      );
+    }
+  }
+
+  fn apply(matrix: Matrix3x2, x: f32, y: f32) -> (f32, f32) {
+    (
+      matrix.M11 * x + matrix.M21 * y + matrix.M31,
+      matrix.M12 * x + matrix.M22 * y + matrix.M32,
+    )
+  }
+
+  #[test]
+  fn parses_three_and_four_digit_hex() {
+    assert_color_close(parse_hex("fff").unwrap(), [1.0, 1.0, 1.0, 1.0]);
+    assert_color_close(parse_hex("f00").unwrap(), [1.0, 0.0, 0.0, 1.0]);
+    assert_color_close(
+      parse_hex("f008").unwrap(),
+      [1.0, 0.0, 0.0, f32::from(0x88_u8) / 255.0],
+    );
+  }
+
+  #[test]
+  fn parses_six_and_eight_digit_hex() {
+    assert_color_close(
+      parse_hex("ff8000").unwrap(),
+      [1.0, f32::from(0x80_u8) / 255.0, 0.0, 1.0],
+    );
+    assert_color_close(
+      parse_hex("00FF0080").unwrap(),
+      [0.0, 1.0, 0.0, f32::from(0x80_u8) / 255.0],
+    );
+  }
+
+  #[test]
+  fn rejects_hex_with_a_wrong_length_or_non_hex_digit() {
+    for hex in ["", "12", "12345", "1234567", "ggg", "f00g", "#fff"] {
+      assert!(parse_hex(hex).is_none(), "{hex:?} should be rejected");
+    }
+  }
+
+  #[test]
+  fn color_from_hex_accepts_an_optional_hash() {
+    assert_color_close(color_from_hex("#ff0000"), [1.0, 0.0, 0.0, 1.0]);
+    assert_color_close(color_from_hex("0f0"), [0.0, 1.0, 0.0, 1.0]);
+  }
+
+  #[test]
+  fn color_from_hex_falls_back_to_transparent_black() {
+    assert_color_close(
+      color_from_hex("not-a-color"),
+      [0.0, 0.0, 0.0, 0.0],
+    );
+    assert_color_close(color_from_hex("#12"), [0.0, 0.0, 0.0, 0.0]);
+  }
+
+  #[test]
+  fn maps_cardinal_angles_to_gradient_axes() {
+    let zero = angle_to_coordinates("0deg").unwrap();
+    assert_point_close(zero.start, [0.0, 0.5]);
+    assert_point_close(zero.end, [1.0, 0.5]);
+
+    let ninety = angle_to_coordinates("90deg").unwrap();
+    assert_point_close(ninety.start, [0.5, 1.0]);
+    assert_point_close(ninety.end, [0.5, 0.0]);
+
+    let one_eighty = angle_to_coordinates("180deg").unwrap();
+    assert_point_close(one_eighty.start, [1.0, 0.5]);
+    assert_point_close(one_eighty.end, [0.0, 0.5]);
+
+    let negative = angle_to_coordinates("-90deg").unwrap();
+    assert_point_close(negative.start, [0.5, 0.0]);
+    assert_point_close(negative.end, [0.5, 1.0]);
+  }
+
+  #[test]
+  fn diagonal_angle_spans_the_full_unit_square() {
+    let diagonal = angle_to_coordinates("45deg").unwrap();
+    assert_point_close(diagonal.start, [0.0, 1.0]);
+    assert_point_close(diagonal.end, [1.0, 0.0]);
+  }
+
+  #[test]
+  fn angles_are_normalized_and_trimmed() {
+    let plain = angle_to_coordinates("40deg").unwrap();
+    let wrapped = angle_to_coordinates("400deg").unwrap();
+    assert_point_close(plain.start, wrapped.start);
+    assert_point_close(plain.end, wrapped.end);
+
+    let padded = angle_to_coordinates(" 90deg").unwrap();
+    assert_point_close(padded.start, [0.5, 1.0]);
+  }
+
+  #[test]
+  fn rejects_angles_without_a_degree_suffix() {
+    for angle in ["", "90", "deg", "abcdeg", "90DEG"] {
+      assert!(
+        angle_to_coordinates(angle).is_none(),
+        "{angle:?} should be rejected"
+      );
+    }
+  }
+
+  #[test]
+  fn identity_and_translation_matrices_have_expected_entries() {
+    let identity = matrix_identity();
+    assert_eq!(identity.M11, 1.0);
+    assert_eq!(identity.M12, 0.0);
+    assert_eq!(identity.M21, 0.0);
+    assert_eq!(identity.M22, 1.0);
+    assert_eq!(identity.M31, 0.0);
+    assert_eq!(identity.M32, 0.0);
+
+    let translation = matrix_translation(12.0, -5.0);
+    assert_eq!(translation.M11, 1.0);
+    assert_eq!(translation.M22, 1.0);
+    assert_eq!(translation.M31, 12.0);
+    assert_eq!(translation.M32, -5.0);
+  }
+
+  #[test]
+  fn rotation_keeps_its_pivot_fixed() {
+    let matrix = matrix_rotation_around(90.0, 10.0, 4.0);
+
+    let (x, y) = apply(matrix, 10.0, 4.0);
+    assert!((x - 10.0).abs() < 0.001);
+    assert!((y - 4.0).abs() < 0.001);
+
+    // A quarter turn maps the x axis onto the y axis.
+    let (x, y) = apply(matrix, 11.0, 4.0);
+    assert!((x - 10.0).abs() < 0.001);
+    assert!((y - 5.0).abs() < 0.001);
+  }
+
+  #[test]
+  fn zero_degree_rotation_is_identity_at_any_pivot() {
+    let matrix = matrix_rotation_around(0.0, 7.0, -3.0);
+    assert_eq!(matrix.M11, 1.0);
+    assert_eq!(matrix.M12, 0.0);
+    assert_eq!(matrix.M21, 0.0);
+    assert_eq!(matrix.M22, 1.0);
+    assert_eq!(matrix.M31, 0.0);
+    assert_eq!(matrix.M32, 0.0);
+  }
+}

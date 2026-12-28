@@ -295,3 +295,59 @@ pub(crate) fn cubic_bezier(
     de_casteljau(t, 0.0, y1, y2, 1.0)
   })
 }
+
+#[cfg(test)]
+mod tests {
+  use super::cubic_bezier;
+
+  fn ease_in_out() -> impl Fn(f32) -> f32 {
+    cubic_bezier(&[0.42, 0.0, 0.58, 1.0]).unwrap()
+  }
+
+  #[test]
+  fn linear_control_points_return_the_input() {
+    let curve = cubic_bezier(&[0.0, 0.0, 1.0, 1.0]).unwrap();
+    for x in [0.0, 0.25, 0.5, 0.75, 1.0] {
+      assert!((curve(x) - x).abs() < 0.001, "f({x}) != {x}");
+    }
+  }
+
+  #[test]
+  fn endpoints_are_returned_exactly() {
+    let curve = ease_in_out();
+    assert_eq!(curve(0.0), 0.0);
+    assert_eq!(curve(1.0), 1.0);
+  }
+
+  #[test]
+  fn ease_curve_is_monotonic_and_bounded() {
+    let curve = ease_in_out();
+    let mut previous = -1.0;
+    let mut x = 0.0;
+    while x < 1.0 {
+      let y = curve(x);
+      assert!(y >= previous - 0.001, "not monotonic at {x}: {y}");
+      assert!((0.0..=1.0).contains(&y), "out of bounds at {x}: {y}");
+      previous = y;
+      x += 0.05;
+    }
+  }
+
+  #[test]
+  fn symmetric_curve_has_its_midpoint_at_half() {
+    let curve = ease_in_out();
+    assert!((curve(0.5) - 0.5).abs() < 0.01);
+  }
+
+  #[test]
+  fn rejects_control_points_outside_the_x_range() {
+    assert!(cubic_bezier(&[-0.1, 0.0, 0.5, 1.0]).is_none());
+    assert!(cubic_bezier(&[0.0, 0.0, 1.1, 1.0]).is_none());
+    assert!(cubic_bezier(&[f32::NAN, 0.0, 0.5, 1.0]).is_none());
+  }
+
+  #[test]
+  fn allows_y_control_points_outside_the_unit_range() {
+    assert!(cubic_bezier(&[0.5, -0.5, 0.5, 1.5]).is_some());
+  }
+}
