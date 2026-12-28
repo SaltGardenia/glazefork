@@ -99,13 +99,12 @@ drops unexpectedly.
 Run with an explicit config to isolate a broken file:
 
 ```powershell
-glazefork --config $env:USERPROFILE\.glazefork\config.yaml
+glazefork start --config "$env:USERPROFILE\.glazefork\config.yaml"
 ```
 
 If the app starts with a known-good config but not yours, compare against
-`resources/assets/sample-config.yaml` and the `config.yaml` in the release
-package. Keep a backup before moving a bad config aside; the WM writes a
-starter config only when none exists.
+`resources/assets/sample-config.yaml`. Keep a backup before moving a bad config
+aside; the WM writes a starter config only when none exists.
 
 ## Still stuck?
 
